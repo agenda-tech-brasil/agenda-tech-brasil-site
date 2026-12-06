@@ -73,6 +73,10 @@ jobs:
             ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-
       - name: Install dependencies
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
+      # GitHub Pages só serve arquivos estáticos: as rotas /api/* dinâmicas
+      # rodam apenas na Vercel. /calendar.ics e /api/docs continuam no export.
+      - name: Remove server-only API routes
+        run: rm -rf src/app/api/events src/app/api/calendar
       - name: Build with Next.js
         run: ${{ steps.detect-package-manager.outputs.runner }} next build
         env:
