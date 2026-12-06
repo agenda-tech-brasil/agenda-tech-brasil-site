@@ -1,6 +1,8 @@
 # Agenda Tech Brasil
 
-![%Y-%m%d_](https://github.com/user-attachments/assets/57767b75-d582-4e3a-87f7-39471c27bb62)
+https://github.com/user-attachments/assets/40f47da8-5997-4aaa-b22e-96c78eaef702
+
+🔗 **Acesse:** https://agenda-tech-brasil-site.js.org
 
 **Agenda Tech Brasil** é um projeto que lista eventos técnicos em várias áreas da tecnologia, como desenvolvimento, cloud computing, e mais! Este projeto utiliza [Next.js](https://nextjs.org) e dados dinâmicos carregados de um arquivo JSON da agenda tech brasil.
 
