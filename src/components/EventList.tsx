@@ -1,11 +1,11 @@
 'use client'
 
+import { SearchIcon, XCircleIcon } from 'lucide-react'
 import Image from 'next/image'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { Evento } from '@/@types/events'
-import { MONTH_NAMES } from '@/lib/constants'
-import { isEventPast } from '@/lib/dateUtils'
+import { flattenEvents, getEventId, isFlatEventPast } from '@/lib/calendar'
 import { getUniqueYears } from '@/lib/eventUtils'
 import { fetchEvents } from '@/utils/fetchEvents'
 
@@ -18,6 +18,8 @@ import { RowFilter } from './RowFilter'
 import ScreenSizeButton from './ScreenSizeButton'
 import { ThemeToggle } from './ThemeToggle'
 import { SparklesTextTitle } from './TitleSparklesText'
+import { Toaster } from './ui/toast'
+import { UpcomingHighlights } from './UpcomingHighlights'
 
 interface Props {
   initialEvents: Evento[]
@@ -25,7 +27,6 @@ interface Props {
 
 export default function EventList({ initialEvents }: Props) {
   const [eventsData, setEventsData] = useState<Evento[]>(initialEvents)
-  const [filteredEvents, setFilteredEvents] = useState<Evento[]>([])
   const [selectedYear, setSelectedYear] = useState(() =>
     new Date().getFullYear().toString(),
   )
@@ -34,8 +35,10 @@ export default function EventList({ initialEvents }: Props) {
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [tipo, setTipo] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
   const [isScrolled, setIsScrolled] = useState(false)
+  const [highlight, setHighlight] = useState<string | null>(null)
+  const didInitialScroll = useRef(false)
 
   const anos = useMemo(() => getUniqueYears(eventsData), [eventsData])
 
@@ -47,6 +50,7 @@ export default function EventList({ initialEvents }: Props) {
         const freshEvents = await fetchEvents({
           signal: abortController.signal,
           cache: 'no-store',
+          fresh: true,
         })
         setEventsData(freshEvents)
       } catch (error) {
@@ -77,67 +81,92 @@ export default function EventList({ initialEvents }: Props) {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  useEffect(() => {
-    const filtros = {
-      year: selectedYear,
-      location: local,
-      type: tipo,
+  const filteredEvents = useMemo(
+    () =>
+      applyEventFilters(eventsData, {
+        year: selectedYear,
+        location: local,
+        type: tipo,
+        startDate,
+        endDate,
+        month: selectedMonth,
+        search,
+      }),
+    [
+      eventsData,
+      selectedYear,
+      selectedMonth,
+      local,
       startDate,
       endDate,
-      month: selectedMonth,
-    }
-    setFilteredEvents(applyEventFilters(eventsData, filtros))
-    setLoading(false)
-  }, [eventsData, selectedYear, selectedMonth, local, startDate, endDate, tipo])
+      tipo,
+      search,
+    ],
+  )
 
+  const allFlat = useMemo(() => flattenEvents(eventsData), [eventsData])
+  const visibleFlat = useMemo(
+    () => flattenEvents(filteredEvents),
+    [filteredEvents],
+  )
+  const upcomingAll = useMemo(
+    () => allFlat.filter((ev) => !isFlatEventPast(ev)),
+    [allFlat],
+  )
+  const hasFilters = Boolean(
+    selectedMonth || local || startDate || endDate || tipo || search,
+  )
+
+  const clearFilters = () => {
+    setSelectedMonth('')
+    setLocal('')
+    setStartDate('')
+    setEndDate('')
+    setTipo('')
+    setSearch('')
+  }
+
+  const scrollToCard = useCallback((id: string, flash = true) => {
+    const el = document.getElementById(id)
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (flash) {
+      setHighlight(null)
+      requestAnimationFrame(() => setHighlight(id))
+    }
+  }, [])
+
+  // Clique em "Próximos eventos": garante que o card esteja na tela e rola até ele
+  const jumpTo = useCallback(
+    (id: string) => {
+      const target = allFlat.find((ev) => ev.id === id)
+      if (!target) return
+      if (!visibleFlat.some((ev) => ev.id === id)) {
+        clearFilters()
+        setSelectedYear(target.ano.toString())
+      }
+      window.history.replaceState(null, '', `#${id}`)
+      setTimeout(() => scrollToCard(id), 80)
+    },
+    [allFlat, visibleFlat, scrollToCard],
+  )
+
+  // Ao abrir: vai para o evento do link compartilhado (#id) ou para o próximo evento
   useEffect(() => {
-    if (!loading && filteredEvents.length > 0) {
-      // Encontrar o primeiro evento não realizado
-      let firstUpcomingEventId: string | null = null
+    if (didInitialScroll.current || allFlat.length === 0) return
+    didInitialScroll.current = true
 
-      for (const yearData of filteredEvents) {
-        if (firstUpcomingEventId) break
-        for (const mesData of yearData.meses) {
-          if (firstUpcomingEventId) break
-          for (let idx = 0; idx < mesData.eventos.length; idx++) {
-            const evento = mesData.eventos[idx]
-            const eventIsPast = isEventPast(
-              evento.data,
-              mesData.mes,
-              yearData.ano,
-            )
-
-            if (!eventIsPast) {
-              firstUpcomingEventId = `event-${yearData.ano}-${mesData.mes}-${idx}`
-              break
-            }
-          }
-        }
-      }
-
-      // Se encontrou um evento futuro, faz scroll até ele
-      if (firstUpcomingEventId) {
-        const el = document.getElementById(firstUpcomingEventId)
-        if (el) {
-          const yOffset = -100
-          const y =
-            el.getBoundingClientRect().top + window.pageYOffset + yOffset
-          window.scrollTo({ top: y, behavior: 'smooth' })
-        }
-      } else {
-        // Fallback: scroll para o mês atual se não houver eventos futuros
-        const hoje = new Date()
-        const nomeMes = MONTH_NAMES[hoje.getMonth()]
-        const el = document.getElementById(`month-${nomeMes}`)
-        if (el) {
-          const yOffset = -85
-          const y =
-            el.getBoundingClientRect().top + window.pageYOffset + yOffset
-          window.scrollTo({ top: y, behavior: 'smooth' })
-        }
-      }
+    const hashId = decodeURIComponent(window.location.hash.slice(1))
+    const shared = allFlat.find((ev) => ev.id === hashId)
+    if (shared) {
+      setSelectedYear(shared.ano.toString())
+      setTimeout(() => scrollToCard(shared.id), 200)
+      return
     }
-  }, [filteredEvents, loading])
+
+    const next = visibleFlat.find((ev) => !isFlatEventPast(ev))
+    if (next) setTimeout(() => scrollToCard(next.id, false), 200)
+  }, [allFlat, visibleFlat, scrollToCard])
 
   const sharedFilterProps = {
     years: anos,
@@ -153,13 +182,15 @@ export default function EventList({ initialEvents }: Props) {
     setEndDate,
     mode: tipo,
     setMode: setTipo,
+    eventsData,
+    visibleEvents: visibleFlat,
   }
 
   return (
     <div className="min-h-screen bg-background">
       {process.env.NODE_ENV === 'development' && <ScreenSizeButton />}
       <div className="container mx-auto px-4 py-8">
-        <div className="mb-8 flex flex-col items-center gap-2 lg:gap-4">
+        <div className="mb-6 flex flex-col items-center gap-2 lg:gap-4">
           <div className="relative w-full">
             <div
               className={`absolute right-0 top-0 transition-opacity duration-300 ${
@@ -171,74 +202,109 @@ export default function EventList({ initialEvents }: Props) {
             <div className="flex flex-col items-center gap-2 lg:gap-4">
               <Image
                 className="rounded-full"
-                src="/agenda-tech.png"
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/agenda-tech.png`}
                 alt="Logo"
                 width={150}
                 height={150}
                 unoptimized
               />
               <SparklesTextTitle />
+              <p className="max-w-md text-balance text-center text-muted-foreground">
+                {upcomingAll.length} eventos de tecnologia por vir no Brasil —
+                leve todos para a sua agenda.
+              </p>
             </div>
           </div>
+
+          {/* Busca em pílula */}
+          <label className="group mt-2 flex h-12 w-full max-w-xl items-center gap-3 rounded-full border border-transparent bg-muted px-5 transition-colors focus-within:border-green-600 focus-within:bg-background">
+            <SearchIcon className="h-5 w-5 shrink-0 text-muted-foreground group-focus-within:text-green-600" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por evento, cidade ou estado"
+              aria-label="Buscar eventos"
+              className="w-full bg-transparent placeholder:text-muted-foreground focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Limpar busca"
+              >
+                <XCircleIcon className="h-5 w-5 text-muted-foreground hover:text-foreground" />
+              </button>
+            )}
+          </label>
         </div>
 
         <DrawerFilter {...sharedFilterProps} />
 
-        {loading ? (
-          <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-48 w-full animate-pulse cursor-wait rounded-xl bg-muted"
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="sticky top-0 z-20 bg-background py-2">
-            <RowFilter
-              {...sharedFilterProps}
-              eventsData={eventsData}
-              showThemeToggle={isScrolled}
-            />
-          </div>
+        <div className="glass sticky top-0 z-20 -mx-4 mb-6 border-b px-4 py-2 max-lg:hidden">
+          <RowFilter {...sharedFilterProps} showThemeToggle={isScrolled} />
+        </div>
+
+        {!hasFilters && (
+          <UpcomingHighlights
+            events={upcomingAll.slice(0, 3)}
+            onSelect={jumpTo}
+          />
         )}
 
-        {!loading &&
-          filteredEvents.map((yearData) => (
-            <div key={yearData.ano} className="mb-8">
-              <h2 className="mb-4 text-3xl font-semibold text-primary">
-                {yearData.ano}
-              </h2>
-              {yearData.meses.map((mesData) => (
-                <div
-                  key={mesData.mes}
-                  id={`month-${mesData.mes.toLowerCase()}`}
-                  className="mb-8 scroll-mt-12"
-                >
-                  <h3 className="mb-6 text-2xl font-semibold capitalize">
+        {filteredEvents.map((yearData) => (
+          <div key={yearData.ano} className="mb-8">
+            <h2 className="mb-4 text-3xl font-extrabold tracking-tight">
+              {yearData.ano}
+            </h2>
+            {yearData.meses.map((mesData) => (
+              <section
+                key={mesData.mes}
+                id={`month-${mesData.mes.toLowerCase()}`}
+                aria-labelledby={`month-${yearData.ano}-${mesData.mes}`}
+                className="mb-10 scroll-mt-24"
+              >
+                <div className="mb-4 flex items-baseline gap-3 border-b pb-2">
+                  <h3
+                    id={`month-${yearData.ano}-${mesData.mes}`}
+                    className="text-2xl font-bold capitalize"
+                  >
                     {mesData.mes}
                   </h3>
-                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {mesData.eventos.map((evento, idx) => (
-                      <div
-                        key={`${evento.nome}-${idx}`}
-                        id={`event-${yearData.ano}-${mesData.mes}-${idx}`}
-                      >
-                        <EventCard
-                          event={evento}
-                          month={mesData.mes}
-                          year={yearData.ano}
-                        />
-                      </div>
-                    ))}
-                  </div>
+                  <span className="text-sm text-muted-foreground">
+                    {mesData.eventos.length}{' '}
+                    {mesData.eventos.length === 1 ? 'evento' : 'eventos'}
+                  </span>
                 </div>
-              ))}
-            </div>
-          ))}
-        {!loading && filteredEvents.length === 0 && <NoEvents />}
+                <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  {mesData.eventos.map((evento, idx) => (
+                    <EventCard
+                      key={`${evento.nome}-${idx}`}
+                      event={evento}
+                      month={mesData.mes}
+                      year={yearData.ano}
+                      highlighted={
+                        highlight ===
+                        getEventId(
+                          evento.nome,
+                          mesData.mes,
+                          yearData.ano,
+                          evento.data,
+                        )
+                      }
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        ))}
+        {filteredEvents.length === 0 && (
+          <NoEvents onClear={hasFilters ? clearFilters : undefined} />
+        )}
       </div>
       <Footer />
+      <Toaster />
     </div>
   )
 }

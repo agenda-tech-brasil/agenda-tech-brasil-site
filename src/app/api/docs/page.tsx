@@ -4,103 +4,119 @@ import '@scalar/api-reference-react/style.css'
 import 'swagger-ui-react/swagger-ui.css'
 
 import { ApiReferenceReact } from '@scalar/api-reference-react'
+import { ArrowLeftIcon } from 'lucide-react'
 import dynamic from 'next/dynamic'
-import { useState } from 'react'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+
+import { cn } from '@/lib/utils'
 
 const SwaggerUI = dynamic(() => import('swagger-ui-react'), {
   ssr: false,
-  loading: () => (
-    <div className="flex items-center justify-center rounded-lg border border-gray-200 bg-white p-12">
-      <div className="text-center">
-        <div className="mb-2 text-lg font-medium text-gray-900">
-          Carregando Swagger UI...
-        </div>
-        <div className="text-sm text-gray-500">
-          Aguarde enquanto carregamos a interface
-        </div>
-      </div>
-    </div>
-  ),
+  loading: () => <Loading />,
 })
+
+function Loading() {
+  return (
+    <div className="flex justify-center py-16">
+      <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-primary/30 border-t-primary" />
+    </div>
+  )
+}
+
+type Spec = Record<string, unknown> & {
+  servers?: { url: string; description?: string }[]
+}
 
 export default function ApiDocsPage() {
   const [activeTab, setActiveTab] = useState<'swagger' | 'scalar'>('swagger')
-  const openapiUrl = `/openapi.json`
+  const [spec, setSpec] = useState<Spec | null>(null)
+  const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
+
+  // Coloca o servidor atual como primeiro da lista: o "Try it out"
+  // chama a mesma origem (localhost, Vercel ou js.org) sem CORS
+  useEffect(() => {
+    fetch(`${base}/openapi.json`)
+      .then((r) => r.json())
+      .then((json: Spec) => {
+        const current = `${window.location.origin}${base}`
+        const others = (json.servers ?? []).filter((s) => s.url !== current)
+        setSpec({
+          ...json,
+          servers: [{ url: current, description: 'Este servidor' }, ...others],
+        })
+      })
+  }, [base])
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="mb-2 text-4xl font-bold text-gray-900">
-            Documentação da API - Agenda Tech Brasil
-          </h1>
-          <p className="text-gray-600">
-            Explore e teste os endpoints da API de eventos técnicos
-          </p>
-        </div>
-
-        {/* Tabs para alternar entre Swagger UI e Scalar */}
-        <div className="mb-4">
-          <div className="border-b border-gray-200">
-            <div className="flex space-x-4">
-              <button
-                onClick={() => setActiveTab('swagger')}
-                className={`px-4 py-2 font-medium ${
-                  activeTab === 'swagger'
-                    ? 'border-b-2 border-blue-500 text-blue-600'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                Swagger UI
-              </button>
-              <button
-                onClick={() => setActiveTab('scalar')}
-                className={`px-4 py-2 font-medium ${
-                  activeTab === 'scalar'
-                    ? 'border-b-2 border-blue-500 text-blue-600'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                Scalar
-              </button>
-            </div>
+    <div className="min-h-screen bg-background">
+      <header className="glass sticky top-0 z-20 border-b">
+        <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-2">
+          <Link
+            href="/"
+            aria-label="Voltar para a agenda"
+            className="rounded-full p-2 transition-colors hover:bg-foreground/10"
+          >
+            <ArrowLeftIcon className="h-5 w-5" />
+          </Link>
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-extrabold leading-6">
+              API da Agenda Tech Brasil
+            </h1>
+            <p className="text-[13px] text-muted-foreground">
+              Eventos em JSON e feeds .ics para calendários
+            </p>
           </div>
         </div>
+        <nav className="mx-auto flex max-w-6xl" aria-label="Visualização">
+          {(['swagger', 'scalar'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setActiveTab(t)}
+              className="flex flex-1 justify-center transition-colors hover:bg-foreground/[0.06] sm:flex-none sm:px-8"
+            >
+              <span
+                className={cn(
+                  'relative py-4 text-[15px]',
+                  activeTab === t
+                    ? 'font-bold'
+                    : 'font-medium text-muted-foreground',
+                )}
+              >
+                {t === 'swagger' ? 'Swagger UI' : 'Scalar'}
+                {activeTab === t && (
+                  <span className="absolute inset-x-0 bottom-0 mx-auto h-1 min-w-14 rounded-full bg-primary" />
+                )}
+              </span>
+            </button>
+          ))}
+        </nav>
+      </header>
 
-        {/* Swagger UI Container */}
-        <div
-          className="rounded-lg border border-gray-200 bg-white"
-          style={{ display: activeTab === 'swagger' ? 'block' : 'none' }}
-        >
-          <SwaggerUI
-            url={openapiUrl}
-            deepLinking
-            defaultModelsExpandDepth={1}
-            defaultModelExpandDepth={1}
-            displayRequestDuration
-            filter
-            tryItOutEnabled
-          />
-        </div>
-
-        {/* Scalar UI Container */}
-        <div
-          className="rounded-lg border border-gray-200 bg-white"
-          style={{
-            display: activeTab === 'scalar' ? 'block' : 'none',
-            minHeight: '600px',
-          }}
-        >
-          {activeTab === 'scalar' && (
-            <ApiReferenceReact
-              configuration={{
-                url: openapiUrl,
-                theme: 'default',
-              }}
+      <main className="mx-auto max-w-6xl px-4 py-6">
+        {!spec ? (
+          <Loading />
+        ) : activeTab === 'swagger' ? (
+          <div className="overflow-hidden rounded-2xl border bg-white text-black">
+            <SwaggerUI
+              spec={spec}
+              deepLinking
+              defaultModelsExpandDepth={1}
+              defaultModelExpandDepth={1}
+              displayRequestDuration
+              filter
+              tryItOutEnabled
             />
-          )}
-        </div>
-      </div>
+          </div>
+        ) : (
+          <div className="min-h-[600px] overflow-hidden rounded-2xl border">
+            <ApiReferenceReact
+              configuration={{ content: spec, theme: 'default' }}
+            />
+          </div>
+        )}
+      </main>
     </div>
   )
 }

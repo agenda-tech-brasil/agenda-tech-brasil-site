@@ -23,11 +23,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { FlatEvent } from '@/lib/calendar'
 import { MONTH_NAMES } from '@/lib/constants'
 import { getTodayISO } from '@/lib/dateUtils'
 import { getUniqueEventTypes } from '@/lib/eventUtils'
 
 import { EventFilters } from './EventFilters'
+import { ExportMenu } from './ExportMenu'
 import { RainbowButtonFilter } from './RaibowButtonFilter'
 import { Input } from './ui/input'
 
@@ -50,6 +52,7 @@ interface DrawerFilterProps {
    * para extrair dinamicamente os tipos disponíveis.
    */
   eventsData?: Evento[]
+  visibleEvents?: FlatEvent[]
 }
 
 export function DrawerFilter({
@@ -67,6 +70,7 @@ export function DrawerFilter({
   mode,
   setMode,
   eventsData,
+  visibleEvents = [],
 }: DrawerFilterProps) {
   // Se os dados dos eventos foram passados, extrai os tipos únicos;
   // caso contrário, usa um array padrão.
@@ -180,8 +184,7 @@ export function DrawerFilter({
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full rounded-md border p-1 text-sm text-white 
-                              placeholder-white focus:ring-white"
+                    className="w-full rounded-md border p-1 text-sm"
                   />
                 </div>
               </div>
@@ -246,7 +249,13 @@ export function DrawerFilter({
               </Button>
             </div>
 
-            <DrawerFooter className="space-x-2">
+            <DrawerFooter className="gap-2">
+              <ExportMenu
+                events={visibleEvents}
+                up
+                portal={false}
+                className="w-full justify-center"
+              />
               <DrawerClose asChild>
                 <Button variant="outline" className="w-full text-sm">
                   Cancelar

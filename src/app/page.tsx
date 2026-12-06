@@ -3,7 +3,8 @@ import EventList from '@/components/EventList'
 import { fetchEvents } from '@/utils/fetchEvents'
 
 export default async function HomePage() {
-  const events: Evento[] = await fetchEvents()
+  // Na Vercel a página é regenerada a cada 10 min (ISR); no export estático vale o build
+  const events: Evento[] = await fetchEvents({ next: { revalidate: 600 } })
 
   return <EventList initialEvents={events} />
 }

@@ -1,0 +1,14 @@
+{
+  "name": "Agenda Tech Brasil",
+  "short_name": "Agenda Tech",
+  "description": "Eventos de tecnologia no Brasil",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    { "src": "agenda-tech.png", "sizes": "200x200", "type": "image/png" }
+  ]
+}

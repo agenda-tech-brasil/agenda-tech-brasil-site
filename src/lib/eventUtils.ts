@@ -2,6 +2,13 @@ import { Evento } from '@/@types/events'
 
 import { MONTH_MAP } from './constants'
 
+function normalizeText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
 /**
  * Extrai tipos únicos de eventos
  */
@@ -57,8 +64,12 @@ export function applyEventFilters(
     startDate?: string
     endDate?: string
     month?: string
+    /** Busca livre por nome, cidade ou UF (ignora acentos) */
+    search?: string
   },
 ): Evento[] {
+  const search = normalizeText(filters.search?.trim() ?? '')
+
   return events
     .filter((e) => (filters.year ? e.ano.toString() === filters.year : true))
     .map((year) => ({
@@ -72,6 +83,16 @@ export function applyEventFilters(
         .map((mes) => ({
           ...mes,
           eventos: mes.eventos.filter((ev) => {
+            // Busca livre
+            if (
+              search &&
+              !normalizeText(`${ev.nome} ${ev.cidade} ${ev.uf}`).includes(
+                search,
+              )
+            ) {
+              return false
+            }
+
             // Filtro de localização
             if (
               filters.location &&

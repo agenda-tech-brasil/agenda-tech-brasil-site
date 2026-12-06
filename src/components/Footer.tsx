@@ -44,14 +44,17 @@ export default function Footer() {
           </div>
         </div>
         <LinksWithIcons />
-        <div className="mt-8 text-center text-sm text-gray-400">
-          Agora temos Swagger para consultar a API em{' '}
-          <Link
-            href="https://agenda-tech-brasil-site.js.org/api/docs"
-            className="text-primary underline"
-          >
-            https://agenda-tech-brasil-site.js.org/api/docs
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-gray-400">
+          <Link href="/api/docs" className="underline-offset-4 hover:underline">
+            API &amp; Swagger
           </Link>
+          <span aria-hidden>·</span>
+          <a
+            href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/calendar.ics`}
+            className="underline-offset-4 hover:underline"
+          >
+            Calendário .ics
+          </a>
         </div>
         <div className="mt-2 text-center text-sm text-gray-400">
           Feito com 💚 por Eventos Tech Brasil

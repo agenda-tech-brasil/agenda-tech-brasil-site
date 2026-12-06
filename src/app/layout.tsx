@@ -1,11 +1,21 @@
 import './globals.css'
 
 import type { Metadata, Viewport } from 'next'
-import { Inter } from 'next/font/google'
+import localFont from 'next/font/local'
 
 import { ThemeProvider } from '@/components/ThemeProvider'
 
-const inter = Inter({ subsets: ['latin'] })
+// Inter versionada no repo: o build não depende de baixar fontes do Google
+const inter = localFont({
+  src: [
+    { path: './fonts/Inter-VariableFont_opsz,wght.ttf', style: 'normal' },
+    {
+      path: './fonts/Inter-Italic-VariableFont_opsz,wght.ttf',
+      style: 'italic',
+    },
+  ],
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   title: {
@@ -96,9 +106,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-br" suppressHydrationWarning>
-      <link rel="manifest" href="/site.webmanifest" />
       <meta name="msapplication-TileColor" content="#da532c" />
-      <meta name="msapplication-config" content="/browserconfig.xml" />
       <meta name="theme-color" content="#000000" />
       <body className={`${inter.className} antialiased`}>
         <ThemeProvider

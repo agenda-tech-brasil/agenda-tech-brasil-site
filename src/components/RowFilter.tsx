@@ -12,11 +12,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { FlatEvent } from '@/lib/calendar'
 import { MONTH_NAMES } from '@/lib/constants'
 import { getTodayISO } from '@/lib/dateUtils'
 import { getUniqueEventTypes } from '@/lib/eventUtils'
 
 import { EventFilters } from './EventFilters'
+import { ExportMenu } from './ExportMenu'
 import { ThemeToggle } from './ThemeToggle'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -36,6 +38,7 @@ interface RowFilterProps {
   mode: string
   setMode: (mode: string) => void
   eventsData?: Evento[]
+  visibleEvents?: FlatEvent[]
   showThemeToggle?: boolean
 }
 
@@ -54,6 +57,7 @@ export function RowFilter({
   mode,
   setMode,
   eventsData,
+  visibleEvents = [],
   showThemeToggle = false,
 }: RowFilterProps) {
   const uniqueEventTypes = useMemo(() => {
@@ -77,11 +81,11 @@ export function RowFilter({
   const monthOptions = MONTH_NAMES
 
   return (
-    <div className="flex flex-wrap items-end justify-between gap-2 bg-background px-0 py-2 max-lg:hidden 2xl:gap-4 2xl:px-4">
-      <div className="flex flex-1 flex-wrap items-end justify-center gap-2 2xl:gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-2 px-0 py-1 2xl:gap-4">
+      <div className="flex flex-1 flex-wrap items-end gap-2 2xl:gap-4">
         {/* Ano */}
         <div className="flex flex-col">
-          <label className="mb-1 text-sm font-medium text-muted-foreground">
+          <label className="mb-1 text-xs font-medium text-muted-foreground">
             Ano
           </label>
           <EventFilters
@@ -93,7 +97,7 @@ export function RowFilter({
 
         {/* Mês */}
         <div className="flex flex-col">
-          <label className="mb-1 text-sm font-medium text-muted-foreground">
+          <label className="mb-1 text-xs font-medium text-muted-foreground">
             Mês
           </label>
           <Select
@@ -116,7 +120,7 @@ export function RowFilter({
 
         {/* Tipo */}
         <div className="flex flex-col">
-          <label className="mb-1 text-sm font-medium text-muted-foreground">
+          <label className="mb-1 text-xs font-medium text-muted-foreground">
             Tipo
           </label>
           <Select
@@ -139,7 +143,7 @@ export function RowFilter({
 
         {/* Localidade */}
         <div className="flex flex-col">
-          <label className="mb-1 text-sm font-medium text-muted-foreground">
+          <label className="mb-1 text-xs font-medium text-muted-foreground">
             Localidade
           </label>
           <Input
@@ -153,7 +157,7 @@ export function RowFilter({
 
         {/* Data Início */}
         <div className="flex flex-col">
-          <label className="mb-1 text-sm font-medium text-muted-foreground">
+          <label className="mb-1 text-xs font-medium text-muted-foreground">
             Início
           </label>
           <div className="relative">
@@ -168,7 +172,7 @@ export function RowFilter({
 
         {/* Data Fim */}
         <div className="flex flex-col">
-          <label className="mb-1 text-sm font-medium text-muted-foreground">
+          <label className="mb-1 text-xs font-medium text-muted-foreground">
             Fim
           </label>
           <Input
@@ -184,7 +188,7 @@ export function RowFilter({
           <Button
             onClick={clearPastEvents}
             variant="outline"
-            className="flex items-center gap-1 bg-transparent px-2 text-xs xl:gap-2 xl:px-4"
+            className="flex items-center gap-1 rounded-full bg-transparent px-3 text-xs xl:gap-2 xl:px-4"
           >
             <FilterIcon className="h-3 w-3 xl:h-4 xl:w-4" />
             <span className="hidden xl:inline">Ocultar passados</span>
@@ -193,7 +197,7 @@ export function RowFilter({
           <Button
             onClick={clearFilters}
             variant="ghost"
-            className="flex items-center gap-1 px-2 text-xs text-red-500 xl:gap-2 xl:px-4"
+            className="flex items-center gap-1 rounded-full px-3 text-xs text-red-500 hover:bg-red-500/10 hover:text-red-500 xl:gap-2 xl:px-4"
           >
             <XCircleIcon className="h-3 w-3 xl:h-4 xl:w-4" />
             <span className="hidden xl:inline">Limpar filtros</span>
@@ -202,12 +206,15 @@ export function RowFilter({
         </div>
       </div>
 
-      {/* Theme Toggle - só aparece quando rolado */}
-      {showThemeToggle && (
-        <div className="flex items-end duration-300 animate-in fade-in">
-          <ThemeToggle />
-        </div>
-      )}
+      <div className="flex items-end gap-2">
+        <ExportMenu events={visibleEvents} compact />
+        {/* Theme Toggle - só aparece quando rolado */}
+        {showThemeToggle && (
+          <div className="duration-300 animate-in fade-in">
+            <ThemeToggle />
+          </div>
+        )}
+      </div>
     </div>
   )
 }
