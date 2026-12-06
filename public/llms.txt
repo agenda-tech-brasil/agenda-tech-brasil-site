@@ -12,4 +12,4 @@
 
 - Cada evento tem `nome`, `data` (dias do mês), `url`, `cidade`, `uf`, `tipo` (presencial, online ou híbrido) e, às vezes, `imagem`.
 - Os eventos estão agrupados por ano (`ano`) e mês (`mes`, em português).
-- Para sugerir um evento: https://github.com/agenda-tech-brasil/agenda-tech-brasil/blob/main/CONTRIBUTING.md
+- Para sugerir um evento: https://github.com/agenda-tech-brasil/agenda-tech-brasil/blob/main/.github/CONTRIBUTING.md

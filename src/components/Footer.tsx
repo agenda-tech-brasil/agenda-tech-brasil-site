@@ -3,7 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 const CONTRIBUTING_URL =
-  'https://github.com/agenda-tech-brasil/agenda-tech-brasil/blob/main/CONTRIBUTING.md'
+  'https://github.com/agenda-tech-brasil/agenda-tech-brasil/blob/main/.github/CONTRIBUTING.md'
 const DATA_REPO_URL = 'https://github.com/agenda-tech-brasil/agenda-tech-brasil'
 const SITE_REPO_URL =
   'https://github.com/agenda-tech-brasil/agenda-tech-brasil-site'
