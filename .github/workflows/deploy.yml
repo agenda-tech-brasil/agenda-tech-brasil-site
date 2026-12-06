@@ -11,6 +11,12 @@ on:
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+
+  # Republica a cada 6 horas: o site e o /calendar.ics (assinado no Google
+  # Agenda) são gerados no build, então eventos novos do repositório de dados
+  # só aparecem depois de um novo deploy
+  schedule:
+    - cron: "17 */6 * * *"
     
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
