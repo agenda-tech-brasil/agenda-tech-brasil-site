@@ -2,10 +2,13 @@ import type { Config } from "tailwindcss";
 
 const config: Config = {
     darkMode: ["class"],
+    // hover só em dispositivos com mouse: evita hover "grudado" no toque
+    future: { hoverOnlyWhenSupported: true },
     content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/lib/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
   	extend: {
@@ -61,10 +64,20 @@ const config: Config = {
   			md: 'calc(var(--radius) - 2px)',
   			sm: 'calc(var(--radius) - 4px)'
   		},
+  		transitionTimingFunction: {
+  			// curva usada nas transições do X: entra rápido e desacelera
+  			x: 'cubic-bezier(0.2, 0, 0, 1)'
+  		},
   		animation: {
-  			rainbow: 'rainbow var(--speed, 2s) infinite linear'
+  			rainbow: 'rainbow var(--speed, 2s) infinite linear',
+  			shimmer: 'shimmer 1.6s infinite'
   		},
   		keyframes: {
+  			shimmer: {
+  				'100%': {
+  					transform: 'translateX(100%)'
+  				}
+  			},
   			rainbow: {
   				'0%': {
   					'background-position': '0%'

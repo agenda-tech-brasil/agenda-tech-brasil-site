@@ -4,6 +4,9 @@ import { EventFilters } from '@/@types/events'
 import { applyEventFilters } from '@/lib/eventUtils'
 import { fetchEvents } from '@/utils/fetchEvents'
 
+// Lê query params: precisa de servidor (Vercel). Não existe no export estático.
+export const dynamic = 'force-dynamic'
+
 /**
  * GET /api/events
  *
@@ -20,7 +23,7 @@ import { fetchEvents } from '@/utils/fetchEvents'
 export async function GET(request: NextRequest) {
   try {
     // Buscar eventos
-    const events = await fetchEvents()
+    const events = await fetchEvents({ next: { revalidate: 600 } })
 
     // Extrair parâmetros de query
     const searchParams = request.nextUrl.searchParams
@@ -89,6 +92,8 @@ export async function GET(request: NextRequest) {
         headers: {
           'Cache-Control':
             'public, s-maxage=3600, stale-while-revalidate=86400',
+          // permite o Swagger do site estático (js.org) chamar a API da Vercel
+          'Access-Control-Allow-Origin': '*',
         },
       },
     )

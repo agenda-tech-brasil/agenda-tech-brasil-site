@@ -39,12 +39,37 @@ export const EVENT_TYPES = {
   ONLINE: 'online',
 } as const
 
-export const BADGE_COLORS = {
-  presencial: 'bg-sky-600/90',
-  híbrido: 'bg-purple-900/80',
-  online: 'bg-orange-600/90',
-  default: 'bg-gray-600/20',
+/**
+ * Cores por formato, inspiradas na paleta do X, com significado:
+ * presencial = azul (lugar físico), online = verde (conectado),
+ * híbrido = roxo (mistura dos dois). Texto tingido sobre fundo suave
+ * com contraste >= 4.5:1 nos temas claro e escuro (WCAG AA).
+ */
+export const TYPE_COLORS = {
+  presencial: {
+    badge: 'bg-sky-500/15 text-sky-800 dark:text-sky-300',
+    dot: 'bg-sky-500',
+  },
+  online: {
+    badge: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300',
+    dot: 'bg-emerald-500',
+  },
+  híbrido: {
+    badge: 'bg-violet-500/15 text-violet-800 dark:text-violet-300',
+    dot: 'bg-violet-500',
+  },
+  default: {
+    badge: 'bg-foreground/10 text-foreground',
+    dot: 'bg-muted-foreground',
+  },
 } as const
+
+export function getTypeColors(tipo?: string) {
+  return (
+    TYPE_COLORS[(tipo?.toLowerCase() ?? '') as keyof typeof TYPE_COLORS] ??
+    TYPE_COLORS.default
+  )
+}
 
 export const BLOCKED_IFRAME_DOMAINS = [
   'https://www.meetup.com',

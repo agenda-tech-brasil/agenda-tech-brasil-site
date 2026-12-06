@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Agenda Tech Brasil API",
-    "description": "API para consulta de eventos técnicos no Brasil. Lista eventos de tecnologia com filtros por tipo, localização, data e outras características.\n\n**Nota:** Esta API funciona apenas em modo de desenvolvimento local. No GitHub Pages (produção), apenas a documentação e especificação OpenAPI estarão disponíveis como arquivos estáticos.",
-    "version": "1.0.0",
+    "description": "API pública da Agenda Tech Brasil: eventos de tecnologia no Brasil com filtros, e feeds iCalendar (.ics) para assinar no Google Agenda, Outlook ou Apple Calendar.\n\n**Onde funciona:** com o site hospedado na Vercel todas as rotas `/api/*` rodam no servidor e o botão *Try it out* funciona. No GitHub Pages (estático) só o feed `/calendar.ics` e esta documentação ficam disponíveis.",
+    "version": "1.1.0",
     "contact": {
       "name": "Agenda Tech Brasil",
       "url": "https://github.com/agenda-tech-brasil/agenda-tech-brasil-site"
@@ -15,12 +15,16 @@
   },
   "servers": [
     {
+      "url": "https://agenda-tech-brasil-site.vercel.app",
+      "description": "API (Vercel) — rotas /api/* com servidor"
+    },
+    {
       "url": "https://agenda-tech-brasil-site.js.org",
-      "description": "Servidor de produção"
+      "description": "Site (js.org) — /calendar.ics estático"
     },
     {
       "url": "http://localhost:3000",
-      "description": "Servidor de desenvolvimento (API funcional)"
+      "description": "Desenvolvimento local"
     }
   ],
   "paths": {
@@ -211,6 +215,105 @@
           }
         }
       }
+    },
+    "/api/calendar": {
+      "get": {
+        "summary": "Feed .ics filtrável",
+        "description": "Gera um calendário iCalendar com os eventos filtrados. Use a URL como *assinatura* no Google Agenda (Outras agendas → Do URL) para receber só os eventos que interessam, ex.: `?uf=SP&type=presencial&upcoming=true`.",
+        "operationId": "getCalendar",
+        "tags": [
+          "Calendário"
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "presencial",
+                "online",
+                "híbrido"
+              ]
+            },
+            "description": "Tipo do evento"
+          },
+          {
+            "name": "uf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "SP"
+            },
+            "description": "Sigla do estado"
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "Manaus"
+            },
+            "description": "Cidade (busca parcial, sem diferenciar acentos)"
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "2026"
+            },
+            "description": "Ano"
+          },
+          {
+            "name": "upcoming",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Somente eventos que ainda não aconteceram"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Arquivo iCalendar (RFC 5545)",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n...\r\nEND:VCALENDAR"
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido"
+          }
+        }
+      }
+    },
+    "/calendar.ics": {
+      "get": {
+        "summary": "Feed .ics completo (estático)",
+        "description": "Todos os eventos em iCalendar. Gerado no build, funciona também no GitHub Pages. É o feed usado no botão *Assinar no Google Agenda* do site.",
+        "operationId": "getFullCalendar",
+        "tags": [
+          "Calendário"
+        ],
+        "responses": {
+          "200": {
+            "description": "Arquivo iCalendar (RFC 5545)",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n...\r\nEND:VCALENDAR"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -364,7 +467,11 @@
   "tags": [
     {
       "name": "Eventos",
-      "description": "Operações relacionadas aos eventos técnicos"
+      "description": "Consulta de eventos em JSON"
+    },
+    {
+      "name": "Calendário",
+      "description": "Exportação para Google Agenda, Outlook e Apple Calendar"
     }
   ]
 }

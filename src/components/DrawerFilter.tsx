@@ -1,10 +1,7 @@
 'use client'
 
-import { CalendarIcon, XCircleIcon } from 'lucide-react'
-import * as React from 'react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
-import { Evento } from '@/@types/events'
 import { Button } from '@/components/ui/button'
 import {
   Drawer,
@@ -16,90 +13,35 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { MONTH_NAMES } from '@/lib/constants'
-import { getTodayISO } from '@/lib/dateUtils'
-import { getUniqueEventTypes } from '@/lib/eventUtils'
+import { FlatEvent } from '@/lib/calendar'
+import { cn } from '@/lib/utils'
 
-import { EventFilters } from './EventFilters'
+import { ExportMenu } from './ExportMenu'
+import { FilterFields, FilterFieldsProps } from './FilterFields'
 import { RainbowButtonFilter } from './RaibowButtonFilter'
-import { Input } from './ui/input'
 
-interface DrawerFilterProps {
-  years: string[]
-  selectedYear: string
-  onYearChange: (year: string) => void
-  selectedMonth: string
-  onMonthChange: (month: string) => void
-  location: string
-  setLocation: (location: string) => void
-  startDate: string
-  setStartDate: (date: string) => void
-  endDate: string
-  setEndDate: (date: string) => void
-  mode: string
-  setMode: (mode: string) => void
-  /**
-   * Dados dos eventos (array de objetos agrupados por ano e mês)
-   * para extrair dinamicamente os tipos disponíveis.
-   */
-  eventsData?: Evento[]
+interface DrawerFilterProps extends FilterFieldsProps {
+  visibleEvents: FlatEvent[]
+  activeCount: number
 }
 
+/** Filtros do celular: botão flutuante que abre um drawer agrupado */
 export function DrawerFilter({
-  years,
-  selectedYear,
-  onYearChange,
-  selectedMonth,
-  onMonthChange,
-  location,
-  setLocation,
-  startDate,
-  setStartDate,
-  endDate,
-  setEndDate,
-  mode,
-  setMode,
-  eventsData,
+  visibleEvents,
+  activeCount,
+  ...fields
 }: DrawerFilterProps) {
-  // Se os dados dos eventos foram passados, extrai os tipos únicos;
-  // caso contrário, usa um array padrão.
-  const uniqueEventTypes = useMemo(() => {
-    if (!eventsData) {
-      return ['online', 'híbrido', 'presencial']
-    }
-    return getUniqueEventTypes(eventsData)
-  }, [eventsData])
-
-  const monthOptions = MONTH_NAMES
-
   const [showButton, setShowButton] = useState(true)
   const [lastScrollY, setLastScrollY] = useState(0)
 
   const handleScroll = useCallback(() => {
-    if (typeof window !== 'undefined') {
-      if (window.scrollY > lastScrollY) {
-        setShowButton(false)
-      } else {
-        setShowButton(true)
-      }
-      setLastScrollY(window.scrollY)
-    }
+    setShowButton(window.scrollY <= lastScrollY || window.scrollY < 80)
+    setLastScrollY(window.scrollY)
   }, [lastScrollY])
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.addEventListener('scroll', handleScroll)
-      return () => {
-        window.removeEventListener('scroll', handleScroll)
-      }
-    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
   }, [handleScroll])
 
   return (
@@ -107,153 +49,48 @@ export function DrawerFilter({
       <Drawer>
         <DrawerTrigger asChild>
           <div
-            className={`
-              fixed bottom-4 right-4 z-10
-              transition-all duration-500 ease-in-out
-              ${showButton ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'}
-            `}
+            className={cn(
+              'fixed bottom-4 right-4 z-30 transition-all duration-300 ease-x',
+              showButton
+                ? 'translate-y-0 opacity-100'
+                : 'pointer-events-none translate-y-20 opacity-0',
+            )}
           >
             <RainbowButtonFilter />
+            {activeCount > 0 && (
+              <span className="absolute -right-1 -top-1 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-600 px-1 text-[11px] font-bold text-white">
+                {activeCount}
+              </span>
+            )}
           </div>
         </DrawerTrigger>
-        <DrawerContent className="max-w-xs">
-          <div className="mx-auto w-full">
-            <DrawerHeader>
-              <DrawerTitle className="text-lg">Filtrar</DrawerTitle>
-              <DrawerDescription className="text-sm text-gray-500">
-                Ajuste os filtros conforme necessário.
-              </DrawerDescription>
-            </DrawerHeader>
+        <DrawerContent className="mx-auto max-h-[90vh] w-full max-w-lg">
+          <DrawerHeader className="text-left">
+            <DrawerTitle className="text-xl font-extrabold">
+              Filtrar
+            </DrawerTitle>
+            <DrawerDescription>
+              Escolha quando, onde e em qual formato.
+            </DrawerDescription>
+          </DrawerHeader>
 
-            <div className="space-y-2 p-2">
-              {/* Filtro de Ano */}
-              <label className="block text-sm font-medium">Ano</label>
-              <EventFilters
-                onYearChange={onYearChange}
-                selectedYear={selectedYear}
-                years={years}
-              />
-
-              {/* Filtro de Mês */}
-              <div className="space-y-2">
-                <label className="block text-sm font-medium">Mês</label>
-                <Select
-                  value={selectedMonth || 'all'}
-                  onValueChange={(val) =>
-                    onMonthChange(val === 'all' ? '' : val)
-                  }
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Todos" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos</SelectItem>
-                    {monthOptions.map((month) => (
-                      <SelectItem key={month} value={month}>
-                        {month.charAt(0).toUpperCase() + month.slice(1)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Filtro de Localidade */}
-              <div className="space-y-2">
-                <label className="block text-sm font-medium">Localidade</label>
-                <Input
-                  type="text"
-                  placeholder="Digite o local"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className="w-full rounded-md border p-1 text-sm"
-                />
-              </div>
-
-              {/* Filtro de Data de Início */}
-              <div className="flex flex-col">
-                <label className="block text-sm font-medium">
-                  Data de Início
-                </label>
-
-                <div className="relative">
-                  <Input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full rounded-md border p-1 text-sm text-white 
-                              placeholder-white focus:ring-white"
-                  />
-                </div>
-              </div>
-
-              {/* Filtro de Data de Fim */}
-              <div>
-                <label className="block text-sm font-medium">Data de Fim</label>
-                <Input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full rounded-md border p-1 text-sm"
-                />
-              </div>
-
-              {/* Filtro de Tipo (dropdown gerado dinamicamente com base no JSON) */}
-              <div>
-                <label className="block text-sm font-medium">Tipo</label>
-                <Select
-                  value={mode === '' ? 'all' : mode}
-                  onValueChange={(val) => setMode(val === 'all' ? '' : val)}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Todos" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos</SelectItem>
-                    {uniqueEventTypes.map((typeOption) => (
-                      <SelectItem key={typeOption} value={typeOption}>
-                        {typeOption.charAt(0).toUpperCase() +
-                          typeOption.slice(1)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <Button
-                onClick={() => {
-                  setStartDate(getTodayISO())
-                  setEndDate('')
-                }}
-                variant="outline"
-                className="flex w-full items-center gap-2 text-sm"
-              >
-                <CalendarIcon className="h-4 w-4" />
-                Ocultar eventos passados
-              </Button>
-
-              <Button
-                onClick={() => {
-                  setMode('')
-                  setLocation('')
-                  setStartDate('')
-                  setEndDate('')
-                }}
-                variant="ghost"
-                className="flex w-full items-center gap-2 text-sm text-red-500"
-              >
-                <XCircleIcon className="h-4 w-4" />
-                Limpar filtros
-              </Button>
-            </div>
-
-            <DrawerFooter className="space-x-2">
-              <DrawerClose asChild>
-                <Button variant="outline" className="w-full text-sm">
-                  Cancelar
-                </Button>
-              </DrawerClose>
-            </DrawerFooter>
+          <div className="overflow-y-auto px-4 pb-2">
+            <FilterFields layout="stack" {...fields} />
           </div>
+
+          <DrawerFooter className="gap-2">
+            <ExportMenu
+              events={visibleEvents}
+              up
+              portal={false}
+              className="w-full justify-center"
+            />
+            <DrawerClose asChild>
+              <Button variant="outline" className="w-full rounded-full">
+                Ver {visibleEvents.length} eventos
+              </Button>
+            </DrawerClose>
+          </DrawerFooter>
         </DrawerContent>
       </Drawer>
     </div>

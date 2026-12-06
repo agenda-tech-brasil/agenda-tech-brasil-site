@@ -7,15 +7,53 @@
 ## 🚀 Funcionalidades
 
 - Listagem de eventos técnicos com informações detalhadas:
-  - Tipo de evento (presencial ou online)
-  - Localização e data
+  - Tipo de evento (presencial, online ou híbrido)
+  - Localização, data e tempo relativo ("em 3 dias", "acontecendo agora")
+  - Banner do evento (campo `imagem` do JSON) com visualização ampliada
+- Busca livre por nome, cidade ou estado, além dos filtros de ano, mês, tipo e período
+- Seção "Próximos eventos" com atalho até o card
+- **Adicionar à agenda** em cada evento: Google Agenda, Outlook ou arquivo `.ics` (Apple Calendar)
+- **Exportar agenda**: assinar todos os eventos no Google Agenda (feed que se atualiza sozinho) ou baixar os eventos filtrados em `.ics`
+- Link compartilhável por evento (`/#id-do-evento`)
+- Abas Todos / Próximos / Este mês, sumário de meses e botão Topo/Hoje
+- Tema claro, escuro ou do sistema; contraste WCAG AA
+- SEO com dados estruturados de eventos (schema.org), sitemap e `llms.txt`
 
 ---
 
-## 📖 Documentação da API (Swagger)
+## 📖 API e calendários
+
+| Rota | O que faz | GitHub Pages | Vercel |
+| --- | --- | :---: | :---: |
+| `/api/docs` | Swagger UI e Scalar | ✅ | ✅ |
+| `/calendar.ics` | Feed iCalendar com todos os eventos (usado no "Assinar no Google Agenda") | ✅ | ✅ |
+| `/api/events` | Eventos em JSON com filtros (`year`, `type`, `month`, `location`…) | ❌ | ✅ |
+| `/api/calendar` | Feed `.ics` filtrável, ex.: `?uf=SP&type=presencial&upcoming=true` | ❌ | ✅ |
 
 - Produção: https://agenda-tech-brasil-site.js.org/api/docs
 - Local: http://localhost:3000/api/docs
+
+O "Try it out" do Swagger sempre aponta para o servidor em que a página está aberta.
+
+---
+
+## ☁️ Deploy
+
+O mesmo código funciona em dois alvos (veja `next.config.mjs`):
+
+- **GitHub Pages** (atual): export estático via GitHub Actions. As rotas dinâmicas `/api/events` e `/api/calendar` são removidas no workflow antes do build.
+- **Vercel**: detectado pela variável `VERCEL=1`; roda com servidor, sem `basePath`, e todas as rotas `/api/*` funcionam.
+
+### Usar o domínio js.org na Vercel
+
+1. Importe o repositório na Vercel e adicione o domínio `agenda-tech-brasil-site.js.org` em *Settings → Domains*.
+2. Abra um PR no [js-org/js.org](https://github.com/js-org/js.org) alterando a linha do projeto em `cnames_active.js` para:
+
+   ```js
+   "agenda-tech-brasil-site": "cname.vercel-dns.com", // noCF
+   ```
+
+3. Depois do merge do PR, a Vercel valida o domínio e emite o HTTPS.
 
 ---
 
@@ -23,7 +61,7 @@
 
 - **Next.js**: Framework React para aplicações web modernas.
 - **TypeScript**: Suporte para tipagem estática.
-- **Github pages e github actions**: Hospedagem e deploy contínuo.
+- **GitHub Pages / Vercel**: Hospedagem e deploy contínuo.
 - **JSON Dinâmico**: Carregamento de dados diretamente de um banco de dados local `db.json`.
 
 ---
@@ -75,6 +113,3 @@
 
 Os dados dinâmicos exibidos no site são carregados de um arquivo `db.json` do projeto [AgendaTech]([https://github.com/abacatinhos/](https://github.com/agenda-tech-brasil/agenda-tech-brasil/blob/main/src/db/database.json)).
 
----
-
-Se precisar de mais alguma modificação ou adição no README, me avise!

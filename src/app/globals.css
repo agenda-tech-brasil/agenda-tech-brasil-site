@@ -20,7 +20,8 @@
     --secondary-foreground: 240 5.9% 10%;
  
     --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
+    /* #5d5d66: 6.1:1 no branco e 5.6:1 sobre --muted (WCAG AA) */
+    --muted-foreground: 240 4.5% 38%;
  
     --accent: 240 4.8% 95.9%;
     --accent-foreground: 240 5.9% 10%;
@@ -105,3 +106,38 @@
   }
 }
 
+
+@layer base {
+  html {
+    scroll-padding-top: 96px;
+  }
+  /* o ícone do input de data some no tema escuro */
+  .dark input[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+}
+
+@layer utilities {
+  /* vidro fosco do cabeçalho do X: fundo a 65% + blur de 12px */
+  .glass {
+    @apply bg-background/90 supports-[backdrop-filter]:bg-background/65 supports-[backdrop-filter]:backdrop-blur-[12px] supports-[backdrop-filter]:backdrop-saturate-150;
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* destaque ao abrir um link compartilhado (#id-do-evento) */
+@keyframes highlight-card {
+  0%,
+  55% {
+    background-color: hsl(var(--foreground) / 0.08);
+    border-color: hsl(var(--foreground) / 0.35);
+  }
+}
+.card-highlight {
+  animation: highlight-card 2.6s ease-out;
+}
