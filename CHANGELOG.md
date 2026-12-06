@@ -47,3 +47,4 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Contraste WCAG 2.1 AA em todos os textos nos temas claro e escuro (selos, cinzas, verdes, links do rodapé).
 - Menus acessíveis por teclado (foco no item, setas, Home/End, Esc) e foco visível nos cards.
 - Rolagem suave até "Hoje" era interrompida pela faixa de meses.
+- Deploy do Pages: `next.config.mjs` com `basePath: ''` explícito (o site fica na raiz do domínio js.org e o `configure-pages` não entende propriedade abreviada).

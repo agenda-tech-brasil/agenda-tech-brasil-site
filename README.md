@@ -41,8 +41,8 @@ O "Try it out" do Swagger sempre aponta para o servidor em que a página está a
 
 O mesmo código funciona em dois alvos (veja `next.config.mjs`):
 
-- **GitHub Pages** (atual): export estático via GitHub Actions. As rotas dinâmicas `/api/events` e `/api/calendar` são removidas no workflow antes do build.
-- **Vercel**: detectado pela variável `VERCEL=1`; roda com servidor, sem `basePath`, e todas as rotas `/api/*` funcionam.
+- **GitHub Pages** (atual, domínio js.org na raiz): export estático via GitHub Actions. O `actions/configure-pages` injeta `output: "export"` no `next.config.mjs` (mantenha as propriedades como `chave: valor`), e as rotas dinâmicas `/api/events` e `/api/calendar` são removidas antes do build.
+- **Vercel**: detectado pela variável `VERCEL=1`; roda com servidor e todas as rotas `/api/*` funcionam.
 
 ### Usar o domínio js.org na Vercel
 
