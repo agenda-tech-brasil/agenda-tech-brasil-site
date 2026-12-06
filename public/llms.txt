@@ -1,0 +1,15 @@
+# Agenda Tech Brasil
+
+> Agenda colaborativa e open source de eventos de tecnologia no Brasil (conferências, meetups, hackathons e workshops), presenciais, online e híbridos. Mantida pela comunidade no GitHub.
+
+- Site: https://agenda-tech-brasil-site.js.org/
+- Dados (JSON, fonte oficial): https://raw.githubusercontent.com/agenda-tech-brasil/agenda-tech-brasil/refs/heads/main/src/db/database.json
+- Calendário iCalendar com todos os eventos: https://agenda-tech-brasil-site.js.org/calendar.ics
+- API (OpenAPI): https://agenda-tech-brasil-site.js.org/openapi.json
+- Documentação da API (Swagger): https://agenda-tech-brasil-site.js.org/api/docs
+
+## Como usar os dados
+
+- Cada evento tem `nome`, `data` (dias do mês), `url`, `cidade`, `uf`, `tipo` (presencial, online ou híbrido) e, às vezes, `imagem`.
+- Os eventos estão agrupados por ano (`ano`) e mês (`mes`, em português).
+- Para sugerir um evento: https://github.com/agenda-tech-brasil/agenda-tech-brasil/blob/main/CONTRIBUTING.md

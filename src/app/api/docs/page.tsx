@@ -24,6 +24,9 @@ function Loading() {
   )
 }
 
+/** Deploy com servidor (rotas /api/* dinâmicas) */
+const API_SERVER = 'https://agenda-tech-brasil-site.vercel.app'
+
 type Spec = Record<string, unknown> & {
   servers?: { url: string; description?: string }[]
 }
@@ -33,17 +36,23 @@ export default function ApiDocsPage() {
   const [spec, setSpec] = useState<Spec | null>(null)
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 
-  // Coloca o servidor atual como primeiro da lista: o "Try it out"
-  // chama a mesma origem (localhost, Vercel ou js.org) sem CORS
+  // "Try it out": com servidor (Vercel/local) usa a própria origem;
+  // no GitHub Pages (estático) usa a API hospedada na Vercel.
   useEffect(() => {
     fetch(`${base}/openapi.json`)
       .then((r) => r.json())
       .then((json: Spec) => {
         const current = `${window.location.origin}${base}`
-        const others = (json.servers ?? []).filter((s) => s.url !== current)
+        const servers = (json.servers ?? []).filter((s) => s.url !== current)
+        const isStatic = process.env.NEXT_PUBLIC_DEPLOY_TARGET === 'static'
         setSpec({
           ...json,
-          servers: [{ url: current, description: 'Este servidor' }, ...others],
+          servers: isStatic
+            ? [
+                ...servers.filter((s) => s.url === API_SERVER),
+                ...servers.filter((s) => s.url !== API_SERVER),
+              ]
+            : [{ url: current, description: 'Este servidor' }, ...servers],
         })
       })
   }, [base])

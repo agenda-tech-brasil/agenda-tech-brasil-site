@@ -92,6 +92,8 @@ export async function GET(request: NextRequest) {
         headers: {
           'Cache-Control':
             'public, s-maxage=3600, stale-while-revalidate=86400',
+          // permite o Swagger do site estático (js.org) chamar a API da Vercel
+          'Access-Control-Allow-Origin': '*',
         },
       },
     )

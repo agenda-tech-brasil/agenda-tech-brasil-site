@@ -15,8 +15,12 @@
   },
   "servers": [
     {
+      "url": "https://agenda-tech-brasil-site.vercel.app",
+      "description": "API (Vercel) — rotas /api/* com servidor"
+    },
+    {
       "url": "https://agenda-tech-brasil-site.js.org",
-      "description": "Produção (js.org)"
+      "description": "Site (js.org) — /calendar.ics estático"
     },
     {
       "url": "http://localhost:3000",

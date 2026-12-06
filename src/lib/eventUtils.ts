@@ -1,4 +1,4 @@
-import { Evento } from '@/@types/events'
+import { Evento, Evento2 } from '@/@types/events'
 
 import { MONTH_MAP } from './constants'
 
@@ -66,6 +66,8 @@ export function applyEventFilters(
     month?: string
     /** Busca livre por nome, cidade ou UF (ignora acentos) */
     search?: string
+    /** Sigla do estado (SP, AM…) */
+    uf?: string
   },
 ): Evento[] {
   const search = normalizeText(filters.search?.trim() ?? '')
@@ -83,6 +85,14 @@ export function applyEventFilters(
         .map((mes) => ({
           ...mes,
           eventos: mes.eventos.filter((ev) => {
+            // Estado
+            if (
+              filters.uf &&
+              ev.uf?.toUpperCase() !== filters.uf.toUpperCase()
+            ) {
+              return false
+            }
+
             // Busca livre
             if (
               search &&
@@ -133,4 +143,38 @@ export function applyEventFilters(
         .filter((mes) => mes.eventos.length > 0),
     }))
     .filter((year) => year.meses.length > 0)
+}
+
+/**
+ * Mantém a estrutura ano → mês → eventos, ficando só com os eventos
+ * que passam no predicado (e descartando meses/anos que ficarem vazios).
+ */
+export function filterEventTree(
+  events: Evento[],
+  predicate: (ev: Evento2, mes: string, ano: number) => boolean,
+): Evento[] {
+  return events
+    .map((year) => ({
+      ...year,
+      meses: year.meses
+        .map((mes) => ({
+          ...mes,
+          eventos: mes.eventos.filter((ev) => predicate(ev, mes.mes, year.ano)),
+        }))
+        .filter((mes) => mes.eventos.length > 0),
+    }))
+    .filter((year) => year.meses.length > 0)
+}
+
+/** Estados presentes nos dados, em ordem alfabética */
+export function getUniqueStates(events: Evento[]): string[] {
+  const states = new Set<string>()
+  events.forEach((year) =>
+    year.meses.forEach((mes) =>
+      mes.eventos.forEach((ev) => {
+        if (ev.uf) states.add(ev.uf.toUpperCase())
+      }),
+    ),
+  )
+  return Array.from(states).sort()
 }

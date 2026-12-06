@@ -74,7 +74,33 @@ export function Menu({
       return
     }
     place()
+    // teclado: foco no item marcado (ou no primeiro) depois de posicionar
+    const timer = setTimeout(() => {
+      const panel = panelRef.current
+      const target =
+        panel?.querySelector<HTMLElement>('[aria-checked="true"]') ??
+        panel?.querySelector<HTMLElement>('[role^="menuitem"]')
+      target?.focus({ preventScroll: true })
+    }, 0)
+    return () => clearTimeout(timer)
   }, [open, place])
+
+  const onPanelKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(
+      panelRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ??
+        [],
+    )
+    const index = items.indexOf(document.activeElement as HTMLElement)
+    const go = (i: number) => {
+      e.preventDefault()
+      items[(i + items.length) % items.length]?.focus()
+    }
+    if (e.key === 'ArrowDown') go(index + 1)
+    else if (e.key === 'ArrowUp') go(index - 1)
+    else if (e.key === 'Home') go(0)
+    else if (e.key === 'End') go(items.length - 1)
+    else if (e.key === 'Tab') setOpen(false)
+  }
 
   React.useEffect(() => {
     if (!open) return
@@ -110,6 +136,7 @@ export function Menu({
       ref={panelRef}
       role="menu"
       style={style}
+      onKeyDown={onPanelKeyDown}
       className={cn(
         'z-[60] min-w-[240px] max-w-[calc(100vw-16px)] overflow-hidden rounded-xl border bg-popover py-1 text-popover-foreground shadow-[0_0_15px_hsl(var(--foreground)/0.15),0_0_3px_1px_hsl(var(--foreground)/0.08)] duration-150 animate-in fade-in',
         portal

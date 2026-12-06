@@ -13,6 +13,8 @@ const nextConfig = {
   basePath,
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
+    // 'static' = GitHub Pages (sem /api/*); o Swagger usa a API da Vercel
+    NEXT_PUBLIC_DEPLOY_TARGET: isVercel ? 'vercel' : isDev ? 'dev' : 'static',
   },
 }
 

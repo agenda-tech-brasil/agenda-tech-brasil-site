@@ -11,7 +11,7 @@ import {
   relativeLabel,
   toFlatEvent,
 } from '@/lib/calendar'
-import { BADGE_COLORS } from '@/lib/constants'
+import { getTypeColors } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
 import { AddToCalendarMenu, ShareButton } from './EventActions'
@@ -21,6 +21,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from './ui/dialog'
+import { ImageWithSkeleton } from './ui/image-with-skeleton'
 
 const MONTHS_SHORT = [
   'JAN',
@@ -66,7 +67,6 @@ export function EventCard({ event, month, year, highlighted }: EventCardProps) {
   const relative = relativeLabel(flat)
   const happeningNow = relative === 'acontecendo agora'
   const location = getEventLocation(event)
-  const tipo = event.tipo?.toLowerCase() as keyof typeof BADGE_COLORS
   const hasImage = Boolean(event.imagem) && !imgError
 
   return (
@@ -74,10 +74,9 @@ export function EventCard({ event, month, year, highlighted }: EventCardProps) {
       id={flat.id}
       aria-labelledby={`${flat.id}-title`}
       className={cn(
-        'group relative flex flex-col rounded-2xl border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/5 dark:hover:shadow-black/40',
-        isPast
-          ? 'border-dashed opacity-70 grayscale-[35%] hover:opacity-100 hover:grayscale-0'
-          : 'border-green-600/40 hover:border-green-500',
+        'group relative flex flex-col rounded-2xl border bg-card transition-[background-color,border-color,opacity,filter] duration-200 ease-x hover:border-foreground/20 hover:bg-foreground/[0.03] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background',
+        // passado: borda tracejada + imagem cinza; o texto mantém o contraste
+        isPast && 'border-dashed',
         highlighted && 'card-highlight',
       )}
     >
@@ -88,13 +87,15 @@ export function EventCard({ event, month, year, highlighted }: EventCardProps) {
           className="relative z-10 block aspect-video w-full overflow-hidden rounded-t-2xl bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={`Ampliar banner do evento ${event.nome}`}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <ImageWithSkeleton
             src={event.imagem}
             alt={`Banner do evento ${event.nome}`}
-            loading="lazy"
             onError={() => setImgError(true)}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            wrapperClassName="h-full w-full"
+            className={cn(
+              'h-full w-full object-cover transition-[opacity,filter] group-hover:brightness-90',
+              isPast && 'grayscale',
+            )}
           />
         </button>
       )}
@@ -104,14 +105,15 @@ export function EventCard({ event, month, year, highlighted }: EventCardProps) {
         <div
           className={cn(
             'flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border bg-background',
-            !isPast && 'border-green-600/40',
           )}
           aria-hidden
         >
           <span
             className={cn(
               'text-[10px] font-bold tracking-widest',
-              isPast ? 'text-muted-foreground' : 'text-green-600',
+              isPast
+                ? 'text-muted-foreground'
+                : 'text-green-700 dark:text-green-400',
             )}
           >
             {MONTHS_SHORT[flat.start.getMonth()]}
@@ -143,7 +145,8 @@ export function EventCard({ event, month, year, highlighted }: EventCardProps) {
             <span aria-hidden> · </span>
             <span
               className={cn(
-                happeningNow && 'font-semibold text-green-600',
+                happeningNow &&
+                  'font-semibold text-green-700 dark:text-green-400',
                 isPast && 'text-xs font-semibold uppercase tracking-wide',
               )}
             >
@@ -164,8 +167,8 @@ export function EventCard({ event, month, year, highlighted }: EventCardProps) {
       <div className="relative z-10 flex items-center justify-between gap-2 border-t px-3 py-2 sm:px-4">
         <span
           className={cn(
-            'rounded-full px-2.5 py-0.5 text-xs font-medium capitalize text-white',
-            BADGE_COLORS[tipo] ?? BADGE_COLORS.default,
+            'rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize',
+            getTypeColors(event.tipo).badge,
           )}
         >
           {event.tipo}
@@ -179,7 +182,7 @@ export function EventCard({ event, month, year, highlighted }: EventCardProps) {
             target="_blank"
             rel="noopener noreferrer"
             title={getHostname(event.url)}
-            className="ml-1 flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-foreground/10"
+            className="ml-1 flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-colors duration-200 hover:bg-foreground/10"
           >
             <span className="max-[359px]:sr-only">Saiba mais</span>
             <ArrowUpRightIcon className="h-4 w-4" />
