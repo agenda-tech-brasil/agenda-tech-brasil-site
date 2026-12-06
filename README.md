@@ -15,6 +15,9 @@
 - **Adicionar à agenda** em cada evento: Google Agenda, Outlook ou arquivo `.ics` (Apple Calendar)
 - **Exportar agenda**: assinar todos os eventos no Google Agenda (feed que se atualiza sozinho) ou baixar os eventos filtrados em `.ics`
 - Link compartilhável por evento (`/#id-do-evento`)
+- Abas Todos / Próximos / Este mês, sumário de meses e botão Topo/Hoje
+- Tema claro, escuro ou do sistema; contraste WCAG AA
+- SEO com dados estruturados de eventos (schema.org), sitemap e `llms.txt`
 
 ---
 
